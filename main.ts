@@ -74,6 +74,12 @@ const ENTRY: string =
 //   7. One sentence: exactly one terminal full stop and no other
 //      sentence-ending punctuation — one breath, not two sentences
 //      glued together.
+//   8. Direct address: the line must open by speaking to the boss
+//      ("You ...") — a diary entry written *about* him, to him,
+//      not a caption about bosses in general.
+//   9. A real tally: the machine's count must be a number of 10
+//      or more. A count of 1 or 2 is an anecdote, not a receipt;
+//      the devastation comes from the pattern repeating.
 //
 // Every failure is a hard failure: the program prints the reason
 // to stderr and exits non-zero, writing nothing. A line that
@@ -229,6 +235,32 @@ function verifyGate(line: string): GateFailure[] {
     failures.push({
       rule: "one-sentence",
       detail: `line must be exactly one sentence ending in a single full stop, found ${sentenceEnds} sentence-ending mark(s)`,
+    });
+  }
+
+  // Rule 8 — direct address: the line opens speaking to the boss.
+  // A diary line that talks about "bosses" in general is a tweet;
+  // one that says "You" is a confession.
+  if (!/^You\b/.test(line)) {
+    failures.push({
+      rule: "direct-address",
+      detail: 'line must open by addressing the boss directly ("You ...")',
+    });
+  }
+
+  // Rule 9 — a real tally: the counted number must be 10 or more.
+  // A machine that counted once has an anecdote; one that counted
+  // 214 times has a pattern, and the pattern is the punch.
+  const countMatch = line.match(/counted (\d+)/i);
+  if (!countMatch) {
+    failures.push({
+      rule: "real-tally",
+      detail: 'line must state a counted number ("counted <n>")',
+    });
+  } else if (Number(countMatch[1]) < 10) {
+    failures.push({
+      rule: "real-tally",
+      detail: `counted ${countMatch[1]} time(s) — too small to be a pattern; a real tally is 10 or more`,
     });
   }
 
